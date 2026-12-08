@@ -305,12 +305,15 @@ function compute(neg,sla,reg,constr,ratown,upd,flow,lic,taxSign,taxLand,tj,pnego
  }
  // ===== ภาษีป้าย + ภาษีที่ดิน (รายปี · ปฏิทิน) =====
  var pyThai=TODAY.getFullYear()+543;
- function taxTasks(rows,tk,licName,md2,fileTxt,checkPaid){
+ // checkPaid: หาคอลัมน์ "ทำแล้ว" ของปีนี้ = หัวที่มีเลขปี พ.ศ. (หลังคอลัมน์รหัส) · paidKey (ถ้าส่ง) = หัวต้องมีคำนี้ด้วย
+ // ภาษีที่ดินใช้ paidKey "ชำระ" (8 ธ.ค. 69): ชีตเพิ่มคอลัมน์ J "วันที่ชำระภาษี 2569" — กันไปจับหัวอื่นที่บังเอิญมีเลขปี
+ //   ปีถัดไปต้องมีแท็บ/หัวของปีนั้น (เช่น "วันที่ชำระภาษี 2570") ไม่งั้นทุกร้านกลับเป็น "ยังไม่ทำ" หลังพ้น เม.ย.
+ function taxTasks(rows,tk,licName,md2,fileTxt,checkPaid,paidKey){
    if(!rows||rows.length<2)return;
    var thr=_findHdr(rows,"รหัสสาขา");if(thr<0)thr=0;var TH=rows[thr];
    var cTc=_findCol(TH,"รหัสสาขา");if(cTc<0)cTc=_findCol(TH,"Site Code");if(cTc<0)cTc=1;
    var cSc=_findCol(TH,"Site Code");var cNm=_findCol(TH,"ชื่อสาขา");if(cNm<0)cNm=2;var cPv=_findCol(TH,"จังหวัด");if(cPv<0)cPv=5;
-   var paidCol=-1;if(checkPaid){for(var hi=cTc+1;hi<TH.length;hi++){if((TH[hi]||"").indexOf(String(pyThai))>=0){paidCol=hi;break;}}}
+   var paidCol=-1;if(checkPaid){for(var hi=cTc+1;hi<TH.length;hi++){var _h=TH[hi]||"";if(_h.indexOf(String(pyThai))>=0&&(!paidKey||_h.indexOf(paidKey)>=0)){paidCol=hi;break;}}}
    var due=new Date(TODAY.getFullYear(),md2[0],md2[1]);
    for(var ti=thr+1;ti<rows.length;ti++){var tr2=rows[ti];var _tRaw=(cc(tr2,cTc)||"").trim();var _sc=(cSc>=0?(cc(tr2,cSc)||"").trim():"");if(!_tRaw&&!_sc)continue;var tc=_sc||siteByT[_tRaw]||_tRaw;
      var paid=(checkPaid&&paidCol>=0)?!!((cc(tr2,paidCol)||"").trim()):false;
@@ -324,7 +327,7 @@ function compute(neg,sla,reg,constr,ratown,upd,flow,lic,taxSign,taxLand,tj,pnego
    }
  }
  taxTasks(taxSign,"tax_sign","ภาษีป้าย",[2,31],"ยื่น ภ.ป.1 ภายใน มี.ค.",true);
- taxTasks(taxLand,"tax_land","ภาษีที่ดินและสิ่งปลูกสร้าง",[3,30],"ชำระภายใน เม.ย.",false);
+ taxTasks(taxLand,"tax_land","ภาษีที่ดินและสิ่งปลูกสร้าง",[3,30],"ชำระภายใน เม.ย.",true,"ชำระ");
  // ================= รังวัด (งานทีมเจรจา) — จากชีต SLA =================
  // col11 วันพิจารณาทำเล(อนุมัติ) · col12 รังวัดพื้นที่ · col13 วันส่งผลรังวัด · col56 ก่อสร้างรับผล · col73 ผลอนุมัติรถตู้
  var negOwn={},negNm2={},negProv2={};
